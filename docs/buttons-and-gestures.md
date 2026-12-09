@@ -215,13 +215,13 @@ After opening a video from the file list, tap the picture to show or hide the ti
 | Seek bar | Drag to preview a time; release to seek there. | — |
 | <img src="img/buttons/ic_subtitle.svg" width="32" alt="Video subtitles"> Subtitles | Choose Off, a discovered external subtitle or an embedded track. The dialog also adjusts text subtitle size and colour. | Turn subtitles off, or restore the previously used subtitle in this file. Does not restore if there is no previous choice. |
 | <img src="img/buttons/ic_audio_track.svg" width="32" alt="Video audio track"> Audio track | Choose a track or turn audio off. Unsupported tracks are labelled and cannot be selected. | Turn audio off / restore it, preferring the previous track and otherwise trying an available track. |
-| <img src="img/buttons/ic_scale.svg" width="32" alt="Video scaling"> Picture scaling | Cycle through Best fit → Crop to fill → Stretch. Best fit preserves the aspect ratio and whole picture; Crop preserves the ratio but may hide edges; Stretch may distort the ratio. | — |
-| <img src="img/buttons/ic_rotate_unlock.svg" width="32" alt="Orientation unlocked"> <img src="img/buttons/ic_rotate_lock.svg" width="32" alt="Orientation locked"> Orientation lock | Toggle sensor rotation / lock the current orientation. Rotate to your preferred direction before locking. Applies to this playback only. | — |
+| <img src="img/buttons/ic_scale.svg" width="32" alt="Video scaling"> Picture scaling | Cycle through Best fit → Crop to fill → Stretch to fill. Use Crop to fill to remove the bars around the picture while preserving its proportions; it may hide the edges. Best fit shows the whole frame; Stretch to fill may change its proportions. | — |
+| <img src="img/buttons/ic_fit_rotate.svg" width="32" alt="Rotate screen"> <img src="img/buttons/ic_rotate_lock.svg" width="32" alt="Orientation locked"> Screen orientation | Switch directly between portrait and landscape. | Lock the current sensor orientation, or return to sensor rotation after a lock or manual switch. |
 | <img src="img/buttons/ic_skip_prev.svg" width="32" alt="Previous episode"> <img src="img/buttons/ic_skip_next.svg" width="32" alt="Next episode"> Previous / Next episode | Change episodes. Shown only with a recognised episode queue and an episode available in that direction. | — |
 | <img src="img/buttons/ic_skip_head.svg" width="32" alt="Mark opening boundary"> Skip opening | If unset, record the current position as the end of the opening; if already set, clear that mark. | — |
 | <img src="img/buttons/ic_skip_tail.svg" width="32" alt="Mark ending boundary"> Skip ending | If unset, record the current position as the start of the ending, stored as remaining duration; if already set, clear that mark. | — |
 
-When unlocked, video follows the rotation sensor even if Android auto-rotate is off. Closing the player restores normal system behaviour. Orientation lock locks the direction, keeping playback buttons and gestures usable.
+Screen orientation choices apply only to the player. In sensor mode, video follows the rotation sensor even if Android auto-rotate is off.
 
 ### Video picture gestures
 
@@ -229,7 +229,10 @@ When unlocked, video follows the rotation sensor even if Android auto-rotate is 
 |---|---|
 | Tap the picture | Show / hide controls. |
 | Double-tap the picture | Play / pause; the left and right parts do the same thing. |
-| Hold the playing picture for about half a second | Temporarily speed up playback; release to restore the previous speed. Choose the hold speed under Settings → Video playback. |
+| Pinch the picture with two fingers | Zoom around the center. Spread your fingers to trim black bars built into the video; pinch inward to return to the selected picture mode. Switching modes or episodes resets the extra zoom. |
+| Hold either side of the playing picture for about half a second | Start temporary fast-forward at the speed chosen under Settings → Video playback. Release to return to the previous speed. |
+| While still holding, slide left or right | Reduce or increase playback speed in 0.25× steps. A locked speed stays locked at the new value after release. |
+| While still holding, slide up or down | Slide up and release to lock the current speed. Hold again, slide down, and release to return to the speed from before the lock. |
 | Swipe horizontally | Left seeks backward; right seeks forward. Preview the target time and release to seek. |
 | Swipe vertically on the left half | Up increases and down decreases this player window's brightness. |
 | Swipe vertically on the right half | Up increases and down decreases media volume. |

@@ -235,9 +235,11 @@
          copy: U+25B6 would fall back to the symbol font, where the triangle is a full em tall
          and ends up looking bigger next to digits whose x-height is only half an em. -->
     <string name="player_speed">%1$s×</string>
-    <string name="player_orientation">Lock screen orientation</string>
+    <string name="player_speed_locked">Speed locked · %1$s×</string>
+    <string name="player_speed_unlocked">Speed unlocked · %1$s×</string>
+    <string name="player_orientation">Switch screen orientation</string>
     <string name="player_orientation_locked">Orientation locked</string>
-    <string name="player_orientation_auto">Orientation follows system</string>
+    <string name="player_orientation_auto">Auto-rotate</string>
     <string name="player_brightness">Brightness %1$d%%</string>
     <string name="player_volume">Volume %1$d%%</string>
     <string name="player_audio_off">Audio track off</string>

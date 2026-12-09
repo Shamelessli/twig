@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -28,6 +29,7 @@ import android.provider.Settings
 import android.view.GestureDetector
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.WindowManager
@@ -117,11 +119,9 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
     private var prepared = false
     // Two-stage fallback for runtime decode crashes: 0=system preferred, 1=already tried ffmpeg-first retry, 2=audio track turned off entirely (play video silently)
     private var fallbackStage = 0
-    private var videoW = 0
-    private var videoH = 0
-    private var rootW = 0 // last computed available area, used to recognize size changes from rotation / split-screen
-    private var rootH = 0
-    private var scaleMode = SCALE_BEST_FIT
+    private var videoSize = VideoSize.UNKNOWN
+    private var scaleMode = VideoScaleMode.FIT
+    private var pictureZoom = 1f
     // last position (looked up once in onCreate; the actual seek happens during player prepare)
     private var resumeFrom = 0L
     private var lastSaveAt = 0L
@@ -164,9 +164,8 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
     private var gestureStartPos = 0
     private var gestureStartBright = 0.5f
     private var gestureStartVol = 0
-    private var orientationLocked = false
-    private var speedBoosted = false // long-press to speed up; release to restore original speed
-    private var speedBeforeBoost = 1f
+    private var videoOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    private val speedControl = VideoSpeedControl()
     private val playbackAudioAttributes = AudioAttributes.Builder()
         .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).setUsage(C.USAGE_MEDIA).build()
     private var audioDisabled = false
@@ -296,7 +295,8 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
         b.btnAudioTrack.setOnLongClickListener { toggleMute(); true }
         b.btnSubtitle.setOnLongClickListener { toggleSubtitles(); true }
         b.btnScale.setOnClickListener { cycleScaleMode() }
-        b.btnOrientation.setOnClickListener { toggleOrientationLock() }
+        b.btnOrientation.setOnClickListener { switchVideoOrientation() }
+        b.btnOrientation.setOnLongClickListener { toggleOrientationLock(); true }
         if (!isVideo) {
             b.btnSubtitle.visibility = View.GONE
             b.btnScale.visibility = View.GONE
@@ -330,7 +330,9 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
             // connection/stat is still in flight; keep it behind the same resume gate.
             resumeReady = false
             b.surface.holder.addCallback(this)
-            watchRootSize()
+            b.root.addOnLayoutChangeListener { _, l, t, r, bottom, ol, ot, or, ob ->
+                if (r - l != or - ol || bottom - t != ob - ot) updateVideoViewport()
+            }
             b.controls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> syncSubtitleInset() }
             if (intent.hasExtra(EXTRA_HISTORY_CONNECTION)) {
                 // Choices must not be saved against the temporary history descriptor.
@@ -478,6 +480,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
             .setHandleAudioBecomingNoisy(true)
             .build()
         player = p
+        speedControl.activeSpeed?.let { p.setPlaybackSpeed(it) }
         syncVideoRepeat()
         // Metadata tracks (SCTE-35 ad insertion signaling, etc.) are never consumed by this player,
         // yet have crashed in practice: SCTE-35 data in some m2ts remuxes is non-conforming, and
@@ -507,7 +510,8 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
             }
 
             override fun onVideoSizeChanged(size: VideoSize) {
-                videoW = size.width; videoH = size.height; resizeSurface()
+                videoSize = size
+                updateVideoViewport()
             }
             override fun onRenderedFirstFrame() {
                 android.util.Log.d("twig", "player: onRenderedFirstFrame pos=${p.currentPosition}")
@@ -891,20 +895,14 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
             // seek is too easy to trigger by accident (horizontal swipe seek works better anyway)
             override fun onDoubleTap(e: MotionEvent): Boolean { toggle(); return true }
 
-            /** Holding ≈0.5s: temporarily speed up playback; on release ([endGesture]) restore original speed. */
             override fun onLongPress(e: MotionEvent) {
-                if (gesture != Gesture.NONE || speedBoosted) return // already seeking/adjusting brightness, don't steal
+                if (gesture != Gesture.NONE) return
                 val p = player?.takeIf { prepared && it.isPlaying } ?: return
-                speedBoosted = true
-                speedBeforeBoost = p.playbackParameters.speed
-                val speed = com.twig.app.Prefs.longPressSpeed(this@MediaPlayerActivity)
-                p.setPlaybackSpeed(speed)
-                b.tvSpeed.text = getString(R.string.player_speed, fmtSpeed(speed))
-                b.tvSpeed.visibility = View.VISIBLE
+                speedControl.start(e.x, e.y, p.playbackParameters.speed, Prefs.longPressSpeed(this@MediaPlayerActivity))
+                showSpeedPreview()
             }
 
             override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
-                if (speedBoosted) return true // micro-movements while speeding up shouldn't turn into seek/brightness gestures
                 val start = e1 ?: return false
                 val totalDx = e2.x - start.x
                 val totalDy = e2.y - start.y
@@ -952,29 +950,89 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
                 return true
             }
         })
+        val scaleDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScaleBegin(detector: ScaleGestureDetector) = videoSize != VideoSize.UNKNOWN
+
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val zoom = (pictureZoom * detector.scaleFactor).coerceIn(1f, MAX_PICTURE_ZOOM)
+                if (zoom != pictureZoom) {
+                    pictureZoom = zoom
+                    updateVideoViewport()
+                }
+                return true
+            }
+        }).apply {
+            isQuickScaleEnabled = false // Keep double-tap for play/pause.
+            isStylusScaleEnabled = false
+        }
+        val density = resources.displayMetrics.density
+        var multiTouch = false
         b.root.setOnTouchListener { _, ev ->
             if (ev.actionMasked == MotionEvent.ACTION_DOWN &&
                 (ev.x < edgeGuardPx || ev.x > b.root.width - edgeGuardPx)
             ) {
                 return@setOnTouchListener false
             }
-            detector.onTouchEvent(ev)
-            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) endGesture()
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) multiTouch = false
+            if (ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN && !multiTouch) {
+                multiTouch = true
+                val cancel = MotionEvent.obtain(ev)
+                cancel.action = MotionEvent.ACTION_CANCEL
+                detector.onTouchEvent(cancel)
+                cancel.recycle()
+                endGesture(commit = false)
+            }
+            scaleDetector.onTouchEvent(ev)
+            if (!multiTouch) {
+                // GestureDetector stops sending onScroll after onLongPress. Track the
+                // held finger here, without routing it into seek, brightness or volume.
+                if (ev.actionMasked == MotionEvent.ACTION_MOVE && speedControl.isHolding) {
+                    if (speedControl.move(ev.x, ev.y, 32f * density, 44f * density)) showSpeedPreview()
+                    return@setOnTouchListener true
+                }
+                detector.onTouchEvent(ev)
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_UP -> endGesture()
+                    MotionEvent.ACTION_CANCEL -> endGesture(commit = false)
+                }
+            }
             true
         }
     }
 
-    private fun endGesture() {
-        if (gesture == Gesture.SEEK && gestureSeekTo >= 0) player?.takeIf { prepared }?.seekTo(gestureSeekTo.toLong())
-        if (speedBoosted) {
-            speedBoosted = false
-            player?.setPlaybackSpeed(speedBeforeBoost)
-            b.tvSpeed.visibility = View.GONE
+    private fun endGesture(commit: Boolean = true) {
+        if (commit && gesture == Gesture.SEEK && gestureSeekTo >= 0) {
+            player?.takeIf { prepared }?.seekTo(gestureSeekTo.toLong())
         }
         gesture = Gesture.NONE
         gestureSeekTo = -1
         handler.removeCallbacks(hideHint)
         handler.postDelayed(hideHint, 300)
+        speedControl.finish(commit)?.let { release ->
+            player?.setPlaybackSpeed(release.speed)
+            b.tvSpeed.visibility = View.GONE
+            if (release.lockChanged) {
+                val label = if (speedControl.lockedSpeed != null) R.string.player_speed_locked
+                    else R.string.player_speed_unlocked
+                showGestureHint(getString(label, fmtSpeed(release.speed)), autoHide = true, holdMs = 1200)
+            }
+        }
+    }
+
+    private fun showSpeedPreview() {
+        val speed = speedControl.activeSpeed ?: return
+        player?.setPlaybackSpeed(speed)
+        val label = if (speedControl.previewLocked) R.string.player_speed_locked else R.string.player_speed
+        b.tvSpeed.text = getString(label, fmtSpeed(speed))
+        if (b.tvSpeed.visibility != View.VISIBLE) {
+            val density = resources.displayMetrics.density
+            val top = if (b.toolbar.visibility == View.VISIBLE) b.toolbar.bottom + (12 * density).toInt()
+                else (28 * density).toInt()
+            b.tvSpeed.layoutParams = (b.tvSpeed.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
+                topMargin = top
+            }
+        }
+        b.tvSpeed.visibility = View.VISIBLE
     }
 
     /** 2.0f → "2", 1.5f → "1.5" (integers don't carry a useless .0). */
@@ -1169,21 +1227,11 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
      * effect, the way the orientation lock does.
      */
     private fun cycleScaleMode() {
-        scaleMode = (scaleMode.coerceIn(0, 2) + 1) % 3
-        resizeSurface()
-        b.pgsView.invalidate()
+        scaleMode = scaleMode.next()
+        pictureZoom = 1f
+        updateVideoViewport()
         saveScaleMemo()
-        showGestureHint(
-            getString(
-                when (scaleMode) {
-                    SCALE_CROP -> R.string.scale_crop
-                    SCALE_FILL -> R.string.scale_fill
-                    else -> R.string.scale_best_fit
-                },
-            ),
-            autoHide = true,
-            holdMs = 1000,
-        )
+        showGestureHint(getString(scaleMode.label), autoHide = true, holdMs = 1000)
     }
 
     private fun trackName(g: Tracks.Group, i: Int, prefix: String): String {
@@ -1237,10 +1285,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
         // as a leftover flag. With the feature switched off, a manual choice keeps sticking for
         // the rest of the sitting, which is what those users already expect.
         if (com.twig.app.Prefs.rememberMediaPrefs(this)) subUserChosen = false
-        // Scaling needs no matching — the mode is the whole record — so it applies right here
-        // rather than waiting for tracks. `resizeSurface` is a no-op until a video size is known,
-        // and the size callback runs it again for the new episode anyway.
-        if (isVideo) memo.scale?.let { scaleMode = it.coerceIn(0, 2); resizeSurface() }
+        if (isVideo) memo.scale?.let { scaleMode = VideoScaleMode.fromMemo(it); updateVideoViewport() }
     }
 
     /**
@@ -1386,9 +1431,9 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
      * this file.
      */
     private fun saveScaleMemo() {
-        memo = memo.copy(scale = scaleMode)
+        memo = memo.copy(scale = scaleMode.ordinal)
         val (fk, sk) = memoKeys()
-        MediaPrefStore.putScale(this, fk, sk, scaleMode)
+        MediaPrefStore.putScale(this, fk, sk, scaleMode.ordinal)
     }
 
     /**
@@ -1406,7 +1451,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
         val fresh = MediaPrefStore.memoFor(this, fk, sk)
         if (fresh.isEmpty) return
         memo = fresh
-        if (isVideo) fresh.scale?.let { scaleMode = it.coerceIn(0, 2); resizeSurface() }
+        if (isVideo) fresh.scale?.let { scaleMode = VideoScaleMode.fromMemo(it); updateVideoViewport() }
         if (!audioUserChosen) { audioRestored = false; restoreAudio() }
         if (!subUserChosen && memo.sub?.kind == SubMemo.EXTERNAL && extScanned) {
             rememberedExternalSub(subFiles)?.let { subMemoApplied = true; loadSubtitleFile(it) }
@@ -1621,43 +1666,38 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
 
     // ---- Controls / video ----
 
-    /**
-     * Lock/unlock the screen orientation. `SCREEN_ORIENTATION_LOCKED` locks to the **current**
-     * orientation, so if watching lying down, rotate to the desired direction first then press.
-     * Only takes effect for this playback, doesn't go into Prefs — landscape/portrait preference
-     * depends on the video and posture.
-     */
+    private fun switchVideoOrientation() {
+        val landscape = when (videoOrientation) {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE -> true
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT -> false
+            else -> resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        }
+        videoOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        applyOrientation()
+    }
+
+    // A long press locks the current sensor direction or restores sensor rotation after a lock
+    // or a manual switch. These requests apply to the player window only.
     private fun toggleOrientationLock() {
-        orientationLocked = !orientationLocked
+        val locking = videoOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        videoOrientation = if (locking) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_SENSOR
         applyOrientation()
         showGestureHint(
-            getString(
-                if (orientationLocked) R.string.player_orientation_locked else R.string.player_orientation_auto,
-            ),
+            getString(if (locking) R.string.player_orientation_locked else R.string.player_orientation_auto),
             autoHide = true,
         )
     }
 
-    /**
-     * ★ Video follows the sensor even when the system's auto-rotate is off.
-     * `SCREEN_ORIENTATION_SENSOR` is the one value that overrides the user's rotation lock, and a
-     * locked phone is exactly the case this matters for: people keep auto-rotate off all day and
-     * still want a 16:9 video to turn landscape when they tilt the phone. Nothing about the system
-     * setting is written — this is only what *this* Activity asks for — so whatever is underneath
-     * goes back to obeying the lock (and to the orientation it was in) the moment the player
-     * closes. Audio playback keeps UNSPECIFIED: there is nothing to turn for.
-     */
     private fun applyOrientation() {
-        requestedOrientation = when {
-            orientationLocked -> ActivityInfo.SCREEN_ORIENTATION_LOCKED
-            isVideo -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
+        requestedOrientation = videoOrientation
         b.btnOrientation.setImageResource(
-            if (orientationLocked) R.drawable.ic_rotate_lock else R.drawable.ic_rotate_unlock,
+            if (videoOrientation == ActivityInfo.SCREEN_ORIENTATION_LOCKED) R.drawable.ic_rotate_lock
+            else R.drawable.ic_fit_rotate,
         )
+        val forced = videoOrientation != ActivityInfo.SCREEN_ORIENTATION_SENSOR
         b.btnOrientation.imageTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(this, if (orientationLocked) R.color.accent else R.color.white),
+            ContextCompat.getColor(this, if (forced) R.color.accent else R.color.white),
         )
     }
 
@@ -1763,7 +1803,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
         val d = resources.displayMetrics.density
         val gap = (8 * d).toInt()
         val controlsInset = if (b.controls.visibility == View.VISIBLE) b.controls.height else 0
-        val surfaceHeight = b.surface.layoutParams.height
+        val surfaceHeight = (b.surface.height * b.surface.scaleY).toInt()
         val viewportHeight = b.root.height - b.root.paddingTop - b.root.paddingBottom
         // The centered surface can leave a black bar below the picture in best-fit mode.
         val letterbox = if (surfaceHeight in 1 until viewportHeight) (viewportHeight - surfaceHeight + 1) / 2 else 0
@@ -1772,48 +1812,18 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
         if (lp.bottomMargin != want) { lp.bottomMargin = want; b.tvSubtitle.layoutParams = lp }
     }
 
-    /**
-     * Recompute the picture size whenever the available area changes (rotation, split-screen drag, multi-window).
-     *
-     * ★ Can't rely on `surfaceChanged`: [resizeSurface] writes the SurfaceView's layoutParams as
-     * **fixed pixel** width/height; after rotation this value doesn't change → the SurfaceView's
-     * own size doesn't change → no callback arrives, and the picture stays laid out at the old
-     * direction's aspect ratio. (Previously a screen tap would "fix" it because showing/hiding
-     * the controls triggered a full-tree relayout that incidentally made the surface redo its
-     * callback — pure coincidence.) configChanges includes orientation|screenSize so the Activity
-     * doesn't get recreated, and there's no onCreate fallback.
-     */
-    private fun watchRootSize() {
-        b.root.addOnLayoutChangeListener { _, l, t, r, bo, _, _, _, _ ->
-            val w = r - l
-            val h = bo - t
-            if (w == rootW && h == rootH) return@addOnLayoutChangeListener
-            rootW = w; rootH = h
-            // Changing layoutParams inside the layout callback gets pushed to the next frame; just post once ourselves
-            b.root.post { resizeSurface() }
-        }
-    }
-
-    private fun resizeSurface() {
-        if (videoW == 0 || videoH == 0) return
-        val vw = b.root.width.toFloat(); val vh = b.root.height.toFloat()
-        if (vw == 0f) return
-        val (w, h) = when (scaleMode) {
-            SCALE_CROP -> { // preserve aspect ratio to fill the screen, crop the excess (centered, FrameLayout clipping)
-                val s = maxOf(vw / videoW, vh / videoH)
-                (videoW * s).toInt() to (videoH * s).toInt()
-            }
-            SCALE_FILL -> vw.toInt() to vh.toInt() // stretch to fill, doesn't preserve aspect
-            else -> { // best fit: show fully
-                val s = minOf(vw / videoW, vh / videoH)
-                (videoW * s).toInt() to (videoH * s).toInt()
-            }
-        }
-        b.surface.layoutParams = b.surface.layoutParams.apply { width = w; height = h }
-        b.surface.requestLayout()
+    private fun updateVideoViewport() {
+        val w = b.root.width
+        val h = b.root.height
+        val picture = VideoViewport.calculate(
+            w, h, videoSize.width, videoSize.height, videoSize.pixelWidthHeightRatio, scaleMode, pictureZoom,
+        ) ?: return
+        // Transform the window-sized surface instead of resizing its buffer on every pinch.
+        // The window clips the oversized picture; bitmap subtitles use the same frame coordinates.
+        b.surface.scaleX = picture.width / w
+        b.surface.scaleY = picture.height / h
+        b.pgsView.setVideoRect(picture.left, picture.top, picture.width, picture.height)
         syncSubtitleInset()
-        // Bitmap subtitles are mapped to the video display rectangle (centered)
-        b.pgsView.setVideoRect((vw - w) / 2f, (vh - h) / 2f, w.toFloat(), h.toFloat())
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -2055,6 +2065,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
      */
     private fun playAt(index: Int) {
         val next = queue.getOrNull(index) ?: return
+        if (speedControl.isHolding) endGesture(commit = false)
         stopRetries()
         retryPolicy.reset()
         playbackWanted = true
@@ -2076,6 +2087,8 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
         queueIndex = index
         episodeCompleted = false
         file = next
+        videoSize = VideoSize.UNKNOWN
+        pictureZoom = 1f
         resumeFrom = 0
         b.toolbar.title = file.name
         @Suppress("DEPRECATION") setTaskDescription(ActivityManager.TaskDescription(file.name))
@@ -2145,7 +2158,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
         pendingHolder = null
         startPlayback(h)
     }
-    override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, ht: Int) { resizeSurface() }
+    override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, ht: Int) {}
     override fun surfaceDestroyed(holder: SurfaceHolder) {}
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -2173,6 +2186,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
 
     override fun onPause() {
         super.onPause()
+        if (speedControl.isHolding) endGesture(commit = false)
         saveProgress()
         val loading = sourceJob?.isActive == true || retryPending
         stopRetries()
@@ -2276,9 +2290,7 @@ class MediaPlayerActivity : TwigActivity(), SurfaceHolder.Callback {
             else -> false
         }
 
-        const val SCALE_BEST_FIT = 0 // original aspect ratio, shown in full
-        const val SCALE_CROP = 1     // preserve aspect, crop to fill
-        const val SCALE_FILL = 2     // stretch to fill
+        private const val MAX_PICTURE_ZOOM = 3f
         /** Upper bound for waiting on the remote resume position: beyond this, start from the beginning — don't let one network hiccup become "stuck on the loading spinner forever". */
         private const val RESUME_TIMEOUT_MS = 2500L
         private const val CONTROLS_HIDE_DELAY = 10_000L

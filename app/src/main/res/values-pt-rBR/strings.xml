@@ -199,9 +199,11 @@
     <string name="viewer_too_large">(Arquivo grande; mostrando apenas os primeiros %1$s)</string>
     <string name="viewer_load_failed">Falha na leitura: %1$s</string>
     <string name="player_audio_disabled">Falha ao decodificar áudio (origem possivelmente corrompida); vídeo sem som</string>
-    <string name="player_orientation">Bloquear orientação</string>
+    <string name="player_speed_locked">Velocidade bloqueada · %1$s×</string>
+    <string name="player_speed_unlocked">Velocidade desbloqueada · %1$s×</string>
+    <string name="player_orientation">Alternar orientação da tela</string>
     <string name="player_orientation_locked">Orientação bloqueada</string>
-    <string name="player_orientation_auto">Orientação do sistema</string>
+    <string name="player_orientation_auto">Giro automático</string>
     <string name="player_brightness">Brilho %1$d%%</string>
     <string name="player_audio_off">Faixa de áudio desativada</string>
     <string name="player_audio_on">Faixa de áudio ativada</string>

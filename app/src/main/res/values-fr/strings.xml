@@ -201,9 +201,11 @@
     <string name="viewer_too_large">(Fichier volumineux ; affichage des premiers %1$s)</string>
     <string name="viewer_load_failed">Échec de lecture : %1$s</string>
     <string name="player_audio_disabled">Échec de décodage audio (source peut-être corrompue) ; vidéo sans son</string>
-    <string name="player_orientation">Verrouiller l’orientation</string>
+    <string name="player_speed_locked">Vitesse verrouillée · %1$s×</string>
+    <string name="player_speed_unlocked">Vitesse déverrouillée · %1$s×</string>
+    <string name="player_orientation">Changer l’orientation de l’écran</string>
     <string name="player_orientation_locked">Orientation verrouillée</string>
-    <string name="player_orientation_auto">Orientation du système</string>
+    <string name="player_orientation_auto">Rotation automatique</string>
     <string name="player_brightness">Luminosité %1$d%%</string>
     <string name="player_audio_off">Piste audio désactivée</string>
     <string name="player_audio_on">Piste audio activée</string>

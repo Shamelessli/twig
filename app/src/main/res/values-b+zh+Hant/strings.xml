@@ -209,9 +209,11 @@
     <string name="viewer_too_large">(檔案較大,僅顯示前 %1$s)</string>
     <string name="viewer_load_failed">讀取失敗:%1$s</string>
     <string name="player_audio_disabled">音訊解碼失敗(原始檔可能損壞),已靜音播放影片</string>
-    <string name="player_orientation">鎖定螢幕方向</string>
+    <string name="player_speed_locked">已鎖定倍速 · %1$s×</string>
+    <string name="player_speed_unlocked">已解除倍速鎖定 · %1$s×</string>
+    <string name="player_orientation">切換橫直向</string>
     <string name="player_orientation_locked">已鎖定方向</string>
-    <string name="player_orientation_auto">方向跟隨系統</string>
+    <string name="player_orientation_auto">自動旋轉</string>
     <string name="player_brightness">亮度 %1$d%%</string>
     <string name="player_volume">音量 %1$d%%</string>
     <string name="player_audio_off">已關閉音軌</string>

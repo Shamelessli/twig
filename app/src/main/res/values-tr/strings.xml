@@ -204,9 +204,11 @@
     <string name="viewer_too_large">(Dosya büyük; yalnızca ilk %1$s gösteriliyor)</string>
     <string name="viewer_load_failed">Okunamadı: %1$s</string>
     <string name="player_audio_disabled">Ses çözülemedi (kaynak bozuk olabilir); video sessiz oynatılıyor</string>
-    <string name="player_orientation">Ekran yönünü kilitle</string>
+    <string name="player_speed_locked">Hız kilitlendi · %1$s×</string>
+    <string name="player_speed_unlocked">Hız kilidi açıldı · %1$s×</string>
+    <string name="player_orientation">Ekran yönünü değiştir</string>
     <string name="player_orientation_locked">Ekran yönü kilitli</string>
-    <string name="player_orientation_auto">Ekran yönü sistemi izler</string>
+    <string name="player_orientation_auto">Otomatik döndür</string>
     <string name="player_brightness">Parlaklık %1$d%%</string>
     <string name="player_volume">Ses %1$d%%</string>
     <string name="player_audio_off">Ses parçası kapatıldı</string>

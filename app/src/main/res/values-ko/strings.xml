@@ -207,9 +207,11 @@
     <string name="viewer_too_large">(큰 파일; 처음 %1$s만 표시)</string>
     <string name="viewer_load_failed">읽기 실패: %1$s</string>
     <string name="player_audio_disabled">오디오 디코딩 실패 (원본 손상 가능); 영상만 재생합니다</string>
-    <string name="player_orientation">화면 방향 고정</string>
+    <string name="player_speed_locked">재생 속도 잠금 · %1$s×</string>
+    <string name="player_speed_unlocked">재생 속도 잠금 해제 · %1$s×</string>
+    <string name="player_orientation">화면 방향 전환</string>
     <string name="player_orientation_locked">화면 방향 고정됨</string>
-    <string name="player_orientation_auto">시스템 화면 방향 따름</string>
+    <string name="player_orientation_auto">자동 회전</string>
     <string name="player_brightness">밝기 %1$d%%</string>
     <string name="player_volume">음량 %1$d%%</string>
     <string name="player_audio_off">오디오 트랙 꺼짐</string>

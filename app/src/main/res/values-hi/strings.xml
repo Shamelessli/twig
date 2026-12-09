@@ -207,9 +207,11 @@
     <string name="viewer_too_large">(बड़ी फ़ाइल; केवल पहले %1$s दिखाए गए)</string>
     <string name="viewer_load_failed">पढ़ना विफल: %1$s</string>
     <string name="player_audio_disabled">ऑडियो डिकोड विफल (स्रोत खराब हो सकता है); वीडियो बिना आवाज़ चलेगा</string>
-    <string name="player_orientation">स्क्रीन का अभिविन्यास लॉक करें</string>
+    <string name="player_speed_locked">गति लॉक है · %1$s×</string>
+    <string name="player_speed_unlocked">गति अनलॉक है · %1$s×</string>
+    <string name="player_orientation">स्क्रीन की दिशा बदलें</string>
     <string name="player_orientation_locked">अभिविन्यास लॉक हुआ</string>
-    <string name="player_orientation_auto">अभिविन्यास सिस्टम के अनुसार</string>
+    <string name="player_orientation_auto">अपने आप घुमाएँ</string>
     <string name="player_brightness">चमक %1$d%%</string>
     <string name="player_volume">आवाज़ %1$d%%</string>
     <string name="player_audio_off">ऑडियो ट्रैक बंद</string>

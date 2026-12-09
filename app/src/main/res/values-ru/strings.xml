@@ -212,9 +212,11 @@
     <!-- The fast-forward glyph is drawn by MediaPlayerActivity.fastForwardIcon and is not in the
          copy: U+25B6 would fall back to the symbol font, where the triangle is a full em tall
          and ends up looking bigger next to digits whose x-height is only half an em. -->
-    <string name="player_orientation">Заблокировать ориентацию экрана</string>
+    <string name="player_speed_locked">Скорость закреплена · %1$s×</string>
+    <string name="player_speed_unlocked">Скорость откреплена · %1$s×</string>
+    <string name="player_orientation">Изменить ориентацию экрана</string>
     <string name="player_orientation_locked">Поворот заблокирован</string>
-    <string name="player_orientation_auto">Поворот как в системе</string>
+    <string name="player_orientation_auto">Автоповорот</string>
     <string name="player_brightness">Яркость %1$d%%</string>
     <string name="player_volume">Громкость %1$d%%</string>
     <string name="player_audio_off">Аудиодорожка выключена</string>

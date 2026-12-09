@@ -7,8 +7,8 @@
 
     <SurfaceView
         android:id="@+id/surface"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:layout_gravity="center" />
 
     <!-- Bitmap subtitle (PGS etc.) overlay, fills the screen, internally maps coordinates against the video display rectangle -->
@@ -69,7 +69,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="28dp"
         android:drawablePadding="6dp"
         android:gravity="center_vertical"
         android:includeFontPadding="false"
@@ -324,7 +323,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="10dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_rotate_unlock"
+                android:src="@drawable/ic_fit_rotate"
                 android:tint="@color/white"
                 android:contentDescription="@string/player_orientation" />
         </LinearLayout>

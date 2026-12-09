@@ -207,9 +207,11 @@
     <string name="viewer_too_large">(ملف كبير؛ عرض أول %1$s فقط)</string>
     <string name="viewer_load_failed">فشلت القراءة: %1$s</string>
     <string name="player_audio_disabled">فشل فك الصوت (قد يكون المصدر تالفا)؛ تشغيل الفيديو بلا صوت</string>
-    <string name="player_orientation">قفل اتجاه الشاشة</string>
+    <string name="player_speed_locked">السرعة مقفلة · %1$s×</string>
+    <string name="player_speed_unlocked">تم إلغاء قفل السرعة · %1$s×</string>
+    <string name="player_orientation">تبديل اتجاه الشاشة</string>
     <string name="player_orientation_locked">تم قفل الاتجاه</string>
-    <string name="player_orientation_auto">اتجاه الشاشة حسب النظام</string>
+    <string name="player_orientation_auto">تدوير تلقائي</string>
     <string name="player_brightness">السطوع %1$d%%</string>
     <string name="player_volume">مستوى الصوت %1$d%%</string>
     <string name="player_audio_off">تم إيقاف المسار الصوتي</string>

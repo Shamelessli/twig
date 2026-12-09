@@ -196,9 +196,11 @@
     <string name="viewer_too_large">(File besar; hanya menampilkan %1$s pertama)</string>
     <string name="viewer_load_failed">Gagal membaca: %1$s</string>
     <string name="player_audio_disabled">Dekode audio gagal (sumber mungkin rusak); video tanpa suara</string>
-    <string name="player_orientation">Kunci orientasi layar</string>
+    <string name="player_speed_locked">Kecepatan dikunci · %1$s×</string>
+    <string name="player_speed_unlocked">Kecepatan dibuka · %1$s×</string>
+    <string name="player_orientation">Ubah orientasi layar</string>
     <string name="player_orientation_locked">Orientasi dikunci</string>
-    <string name="player_orientation_auto">Orientasi mengikuti sistem</string>
+    <string name="player_orientation_auto">Putar otomatis</string>
     <string name="player_brightness">Kecerahan %1$d%%</string>
     <string name="player_audio_off">Trek audio dinonaktifkan</string>
     <string name="player_audio_on">Trek audio diaktifkan</string>

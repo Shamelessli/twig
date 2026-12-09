@@ -160,6 +160,11 @@
          and ends up looking bigger next to digits whose x-height is only half an em. -->
     <string name="player_brightness">Ljusstyrka %1$d%%</string>
     <string name="player_volume">Volym %1$d%%</string>
+    <string name="player_speed_locked">Hastighet låst · %1$s×</string>
+    <string name="player_speed_unlocked">Hastighet upplåst · %1$s×</string>
+    <string name="player_orientation">Byt skärmorientering</string>
+    <string name="player_orientation_locked">Skärmorientering låst</string>
+    <string name="player_orientation_auto">Rotera automatiskt</string>
     <string name="player_audio_off">Ljudspår av</string>
     <string name="player_audio_on">Ljudspår på</string>
     <string name="player_subtitles_on">Undertexter på</string>

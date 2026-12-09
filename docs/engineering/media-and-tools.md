@@ -139,6 +139,24 @@ newly opened video/episode. It is a player setting included in `twig_prefs` back
 of remembered tracks. Startup policy never records a manual choice; existing audio controls can
 enable sound for the current video. Disabled audio does not request audio focus; manually
 enabling a track restores normal focus handling. Audio-only playback is unaffected.
+
+**Video viewport:** Best fit and Crop to fill use Media3's display aspect ratio
+(frame width × pixel aspect ratio ÷ frame height); Stretch to fill uses the window
+dimensions. Rotation and multi-window resize recompute the centered frame. Pinching
+adds a temporary centered zoom to trim bars encoded in the video. A mode or episode
+change resets that extra zoom. Keep the SurfaceView window-sized and transform its
+display bounds; bitmap subtitles use the same bounds and text subtitle insets use
+the displayed height.
+
+The orientation button switches portrait and landscape on tap. Holding the button
+locks the sensor's current direction or restores sensor rotation from any forced
+orientation. These requests only affect the playback Activity.
+Holding the playing picture starts a speed preview. Horizontal drag changes the
+preview in 0.25× steps; vertical drag stages a speed lock or unlock. Lifting the
+finger commits the choice; cancellation, including a second finger starting a
+pinch, restores the prior speed and lock. A committed speed lock lasts for the
+player session across episodes and decoder retries.
+
 **Playback choice memory** (`MediaPrefStore` + `TrackMatch`): the audio track, the subtitle
 and the picture scaling a user picks by hand are applied again on the next episode and the
 next time the file is opened (scaling rides along because it has the same scope — every

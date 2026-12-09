@@ -205,9 +205,11 @@
     <string name="viewer_too_large">(Tệp lớn; chỉ hiện %1$s đầu tiên)</string>
     <string name="viewer_load_failed">Đọc thất bại: %1$s</string>
     <string name="player_audio_disabled">Giải mã âm thanh thất bại (nguồn có thể hỏng); phát video không tiếng</string>
-    <string name="player_orientation">Khóa hướng màn hình</string>
+    <string name="player_speed_locked">Đã khóa tốc độ · %1$s×</string>
+    <string name="player_speed_unlocked">Đã mở khóa tốc độ · %1$s×</string>
+    <string name="player_orientation">Đổi hướng màn hình</string>
     <string name="player_orientation_locked">Đã khóa hướng</string>
-    <string name="player_orientation_auto">Hướng theo hệ thống</string>
+    <string name="player_orientation_auto">Tự động xoay</string>
     <string name="player_brightness">Độ sáng %1$d%%</string>
     <string name="player_volume">Âm lượng %1$d%%</string>
     <string name="player_audio_off">Đã tắt bản âm thanh</string>

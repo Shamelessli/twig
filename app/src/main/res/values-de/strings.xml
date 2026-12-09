@@ -199,9 +199,11 @@
     <string name="viewer_too_large">(Große Datei; nur die ersten %1$s angezeigt)</string>
     <string name="viewer_load_failed">Lesen fehlgeschlagen: %1$s</string>
     <string name="player_audio_disabled">Audiodekodierung fehlgeschlagen (Quelle evtl. beschädigt); Video ohne Ton</string>
-    <string name="player_orientation">Bildschirmausrichtung sperren</string>
+    <string name="player_speed_locked">Tempo gesperrt · %1$s×</string>
+    <string name="player_speed_unlocked">Tempo entsperrt · %1$s×</string>
+    <string name="player_orientation">Bildschirmausrichtung wechseln</string>
     <string name="player_orientation_locked">Ausrichtung gesperrt</string>
-    <string name="player_orientation_auto">Ausrichtung folgt System</string>
+    <string name="player_orientation_auto">Automatisch drehen</string>
     <string name="player_brightness">Helligkeit %1$d%%</string>
     <string name="player_volume">Lautstärke %1$d%%</string>
     <string name="player_audio_off">Audiospur ausgeschaltet</string>

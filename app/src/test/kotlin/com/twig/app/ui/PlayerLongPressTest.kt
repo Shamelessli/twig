@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.appcompat.app.AlertDialog
 import org.robolectric.shadows.ShadowDialog
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
@@ -13,6 +15,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
 import com.twig.app.R
@@ -119,6 +122,22 @@ class PlayerLongPressTest {
         return ShadowDialog.getLatestDialog() as AlertDialog
     }
 
+    @Test fun `tapping the rotation control switches axes and holding restores sensor rotation`() {
+        val button = activity.findViewById<View>(R.id.btn_orientation)
+        val startsLandscape = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, activity.requestedOrientation)
+        button.performClick()
+        assertEquals(if (startsLandscape) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, activity.requestedOrientation)
+        button.performClick()
+        assertEquals(if (startsLandscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, activity.requestedOrientation)
+        assertTrue(button.performLongClick())
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR, activity.requestedOrientation)
+        assertTrue(button.performLongClick())
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LOCKED, activity.requestedOrientation)
+    }
+
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `subtitle bottom follows the picture and clears visible controls`() {
@@ -134,10 +153,8 @@ class PlayerLongPressTest {
             root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
             root.layout(0, 0, width, height)
-            ReflectionHelpers.callInstanceMethod<Unit>(activity, "resizeSurface")
         }
-        ReflectionHelpers.setField(activity, "videoW", 1920)
-        ReflectionHelpers.setField(activity, "videoH", 1080)
+        ReflectionHelpers.setField(activity, "videoSize", VideoSize(1920, 1080))
 
         val width = dp(400)
         val height = dp(800)
